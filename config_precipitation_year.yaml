@@ -34,7 +34,7 @@ training:
   seed: 0
   paired_noise: true
   max_steps: null
-  init_checkpoint: runs/precipitation_terrain/model.pt
+  init_checkpoint: null  # use --init-checkpoint to reproduce the original warm start
   selection: joint
   resume: true
   checkpoint_every_steps: 100

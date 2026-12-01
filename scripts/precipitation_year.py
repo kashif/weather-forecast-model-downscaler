@@ -225,8 +225,13 @@ def main():
     parser.add_argument('--out', default='runs/precipitation_year')
     parser.add_argument('--outputs', default='outputs/precipitation_year')
     parser.add_argument('--prepare-only', action='store_true')
+    parser.add_argument('--init-checkpoint', help='Optional warm-start weights for the same model')
     args = parser.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
+    if args.init_checkpoint:
+        cfg['training']['init_checkpoint'] = args.init_checkpoint
+    if cfg['training'].get('init_checkpoint') and not Path(cfg['training']['init_checkpoint']).is_file():
+        parser.error('warm-start checkpoint does not exist')
     cache, out = Path(args.cache), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     lock = (out / '.lock').open('a')
@@ -247,7 +252,8 @@ def main():
             time.sleep(30)
     if args.prepare_only:
         return
-    command = [sys.executable, '-u', 'scripts/precipitation.py', '--config', args.config]
+    effective_config = out / 'run_config.json'
+    command = [sys.executable, '-u', 'scripts/precipitation.py', '--config', str(effective_config)]
     atomic_json(out / 'status.json', dict(stage='training'))
     subprocess.run(command + ['train', '--pairs', str(cache / 'train_validation.zarr'), '--out', str(out)], check=True)
     atomic_json(out / 'status.json', dict(stage='evaluating'))
@@ -255,11 +261,6 @@ def main():
     fingerprint = json.loads((cache / 'manifest.json').read_text())['fingerprint']
     evaluation_key = fingerprint + json.dumps(cfg, sort_keys=True)
     evaluate_once(command, out / 'model.pt', cache / 'test.zarr', output, evaluation_key)
-    previous = output / 'previous_terrain'
-    evaluate_once(command, cfg['training']['init_checkpoint'], cache / 'test.zarr', previous, evaluation_key)
-    reports = {name: json.loads(path.read_text()) for name, path in
-               [('annual', output / 'evaluation.json'), ('previous_terrain', previous / 'evaluation.json')]}
-    atomic_json(output / 'comparison.json', reports)
     # A continuous held-out day is easier to inspect than a movie spanning seasons.
     movie_pairs = output / 'movie_pairs.zarr'
     movie_pred = output / 'movie_predictions.zarr'

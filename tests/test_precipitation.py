@@ -196,8 +196,15 @@ def test_cli_runs_training_and_prediction_without_network(tmp_path):
     ds = condition_on_intervals(pack(), 6)
     pairs = tmp_path / "pairs.zarr"
     ds.to_zarr(pairs, zarr_format=2)
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({
+        "validation_start": "2020-10-02T07:00",
+        "model": {"base": 4, "depth": 2, "members": 4},
+        "training": {"epochs": 1, "batch_windows": 1, "learning_rate": 0.001, "seed": 0},
+    }))
+    command = [sys.executable, str(root / "scripts/precipitation.py"), "--config", str(config)]
     run = tmp_path / "run"
-    subprocess.run([sys.executable, str(root / "scripts/precipitation.py"), "train", "--pairs", str(pairs),
+    subprocess.run(command + ["train", "--pairs", str(pairs),
                     "--out", str(run), "--device", "cpu", "--epochs", "1", "--max-steps", "1",
                     "--validation-start", "2020-10-02T07:00"], cwd=root, check=True, capture_output=True)
     report = json.loads((run / "evaluation.json").read_text())
@@ -205,10 +212,10 @@ def test_cli_runs_training_and_prediction_without_network(tmp_path):
     assert np.isfinite(report["model"]["crps_mm"])
     assert report["window_accumulation"]["hours"] == 6
     output = tmp_path / "rain.zarr"
-    subprocess.run([sys.executable, str(root / "scripts/precipitation.py"), "predict", "--model", str(run / "model.pt"),
+    subprocess.run(command + ["predict", "--model", str(run / "model.pt"),
                     "--forcing", str(pairs), "--out", str(output), "--device", "cpu"], cwd=root, check=True, capture_output=True)
     assert xr.open_zarr(output).precipitation.shape == (12, 8, 9, 11)
-    rejected = subprocess.run([sys.executable, str(root / "scripts/precipitation.py"), "evaluate", "--model", str(run / "model.pt"),
+    rejected = subprocess.run(command + ["evaluate", "--model", str(run / "model.pt"),
                                "--pairs", str(pairs), "--out", str(tmp_path / "invalid_test")], cwd=root, capture_output=True, text=True)
     assert rejected.returncode != 0
     assert "test period overlaps training" in rejected.stderr
