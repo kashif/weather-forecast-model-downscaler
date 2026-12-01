@@ -177,3 +177,12 @@ dates overlap EURADCLIM v3 and are outside the annual model's training and
 validation periods. Set `KNMI_API_KEY` for sustained radar downloads, or pass
 `--no-radar` for a gauge and PARDIG run. Each evaluation saves a JSON report, a
 Markdown summary, and diagnostics in `outputs/precipitation_obs_eval`.
+
+A 144-step warm-start pilot tested the finer ensemble noise and removal of
+ensemble-mean MSE proposed in PR #8. On four previously inspected 2025 cases
+with ERA5 forcing, gauge CRPS was 0.0998 mm for the candidate, compared with
+0.0945 mm for the matched fine-tuning control and 0.0939 mm for the annual
+checkpoint. All three had zero gauge CSI at 10 mm/hour. This short run supports
+keeping the annual recipe as the default. The
+[pilot record](examples/france_precipitation/observation_finetune_pilot.json)
+includes scores, training settings, and checkpoint fingerprints.
