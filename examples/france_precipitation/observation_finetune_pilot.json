@@ -1,0 +1,184 @@
+{
+  "dates": [
+    "2025-01-15",
+    "2025-04-15",
+    "2025-07-15",
+    "2025-10-15"
+  ],
+  "hours": 96,
+  "members": 32,
+  "stations": 1743,
+  "gauge_station_hours": 167243,
+  "gauge_events_at_least_10_mm": 84,
+  "forcing": "ERA5 proxy",
+  "evaluation": "previously inspected seasonal 2025 cases; gauge and PARDIG mode",
+  "candidate_training": "144 steps from annual; noise_factor 2 and mean_loss_weight 0; 1152 training hours",
+  "control_training": "144 steps from annual on same windows; original noise_factor 8 and mean_loss_weight 0.1",
+  "results": {
+    "annual": {
+      "PARDIG": {
+        "bias_mm": 0.000904129643458873,
+        "mae_mm": 0.08780200779438019,
+        "rmse_mm": 0.3764941096305847,
+        "crps_mm": 0.05515826530926746,
+        "ensemble_crps_mm": 0.05657342857615183,
+        "csi_0.1mm": 0.30631288253858036,
+        "frequency_bias_0.1mm": 1.2535558276273826,
+        "observed_fraction_0.1mm": 0.07308125662778367,
+        "csi_1mm": 0.1675739253596587,
+        "frequency_bias_1mm": 0.998212560527051,
+        "observed_fraction_1mm": 0.023725256274301873,
+        "csi_5mm": 0.011115972829937076,
+        "frequency_bias_5mm": 0.41397144522144524,
+        "observed_fraction_5mm": 0.0011847163308589608,
+        "csi_10mm": 0.0,
+        "frequency_bias_10mm": 0.051418439716312055,
+        "observed_fraction_10mm": 0.0001557529162248144
+      },
+      "Gauges": {
+        "bias_mm": -0.027442624792456627,
+        "mae_mm": 0.13198594748973846,
+        "rmse_mm": 0.5747091174125671,
+        "crps_mm": 0.09219946542029625,
+        "ensemble_crps_mm": 0.09387956371468692,
+        "csi_0.1mm": 0.31455056890393385,
+        "frequency_bias_0.1mm": 1.0202896350494697,
+        "observed_fraction_0.1mm": 0.10092500134534779,
+        "csi_1mm": 0.1416269564480486,
+        "frequency_bias_1mm": 0.7815043131510416,
+        "observed_fraction_1mm": 0.036736963579940565,
+        "csi_5mm": 0.008451137062077443,
+        "frequency_bias_5mm": 0.19937865497076024,
+        "observed_fraction_5mm": 0.003067392955161053,
+        "csi_10mm": 0.0,
+        "frequency_bias_10mm": 0.015625,
+        "observed_fraction_10mm": 0.0005022631739444999
+      }
+    },
+    "control": {
+      "PARDIG": {
+        "bias_mm": 0.006667392328381538,
+        "mae_mm": 0.09156942367553711,
+        "rmse_mm": 0.37430697679519653,
+        "crps_mm": 0.055356417644811313,
+        "ensemble_crps_mm": 0.056930498872342576,
+        "csi_0.1mm": 0.2942025586513272,
+        "frequency_bias_0.1mm": 1.3315471534485104,
+        "observed_fraction_0.1mm": 0.07308125662778367,
+        "csi_1mm": 0.16109647105317715,
+        "frequency_bias_1mm": 1.0860597180836205,
+        "observed_fraction_1mm": 0.023725256274301873,
+        "csi_5mm": 0.01464955453181241,
+        "frequency_bias_5mm": 0.4086392773892774,
+        "observed_fraction_5mm": 0.0011847163308589608,
+        "csi_10mm": 0.00020824656393169514,
+        "frequency_bias_10mm": 0.06449468085106383,
+        "observed_fraction_10mm": 0.0001557529162248144
+      },
+      "Gauges": {
+        "bias_mm": -0.023859087377786636,
+        "mae_mm": 0.1352768987417221,
+        "rmse_mm": 0.5757123231887817,
+        "crps_mm": 0.0926418620829226,
+        "ensemble_crps_mm": 0.09445928168488568,
+        "csi_0.1mm": 0.30168366406150265,
+        "frequency_bias_0.1mm": 1.0388500503584335,
+        "observed_fraction_0.1mm": 0.10092500134534779,
+        "csi_1mm": 0.13497125833126444,
+        "frequency_bias_1mm": 0.8136749267578125,
+        "observed_fraction_1mm": 0.036736963579940565,
+        "csi_5mm": 0.013292382055284225,
+        "frequency_bias_5mm": 0.22593810916179338,
+        "observed_fraction_5mm": 0.003067392955161053,
+        "csi_10mm": 0.0,
+        "frequency_bias_10mm": 0.044270833333333336,
+        "observed_fraction_10mm": 0.0005022631739444999
+      }
+    },
+    "candidate": {
+      "PARDIG": {
+        "bias_mm": 0.0014617524575442076,
+        "mae_mm": 0.08865056186914444,
+        "rmse_mm": 0.38556355237960815,
+        "crps_mm": 0.05995896690784083,
+        "ensemble_crps_mm": 0.06116384376295028,
+        "csi_0.1mm": 0.31908256622035247,
+        "frequency_bias_0.1mm": 1.3200729020239121,
+        "observed_fraction_0.1mm": 0.07308125662778367,
+        "csi_1mm": 0.17873294521362942,
+        "frequency_bias_1mm": 0.9746215604339324,
+        "observed_fraction_1mm": 0.023725256274301873,
+        "csi_5mm": 0.008005908103306184,
+        "frequency_bias_5mm": 0.3720716783216783,
+        "observed_fraction_5mm": 0.0011847163308589608,
+        "csi_10mm": 0.0,
+        "frequency_bias_10mm": 0.012411347517730497,
+        "observed_fraction_10mm": 0.0001557529162248144
+      },
+      "Gauges": {
+        "bias_mm": -0.03370962291955948,
+        "mae_mm": 0.13173231482505798,
+        "rmse_mm": 0.5868144631385803,
+        "crps_mm": 0.09840948499625957,
+        "ensemble_crps_mm": 0.09975035539485735,
+        "csi_0.1mm": 0.32204614252807023,
+        "frequency_bias_0.1mm": 1.0295207802594941,
+        "observed_fraction_0.1mm": 0.10092500134534779,
+        "csi_1mm": 0.1355040206049667,
+        "frequency_bias_1mm": 0.70867919921875,
+        "observed_fraction_1mm": 0.036736963579940565,
+        "csi_5mm": 0.004271164166027817,
+        "frequency_bias_5mm": 0.11720272904483431,
+        "observed_fraction_5mm": 0.003067392955161053,
+        "csi_10mm": 0.0,
+        "frequency_bias_10mm": 0.010788690476190476,
+        "observed_fraction_10mm": 0.0005022631739444999
+      }
+    }
+  },
+  "protocol": {
+    "training_days_of_each_2019_month": [
+      5,
+      10,
+      20,
+      25
+    ],
+    "validation_months_of_2020": [
+      1,
+      4,
+      7,
+      10
+    ],
+    "validation_hours": 96,
+    "training_hours": 1152,
+    "forecast_seed_groups": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "training": {
+      "epochs": 1,
+      "max_steps": 144,
+      "learning_rate": 1e-05,
+      "batch_windows": 1,
+      "sequence_windows": 2,
+      "temporal_weight": 0.15,
+      "seed": 0,
+      "paired_noise": true
+    },
+    "candidate_overrides": {
+      "noise_factor": 2,
+      "mean_loss_weight": 0.0
+    },
+    "control_overrides": {
+      "noise_factor": 8,
+      "mean_loss_weight": 0.1
+    }
+  },
+  "checkpoint_sha256": {
+    "annual": "210c04841d58b0f5c530501f52e46a76889cbf0134dc5f42f571b5374cc2acbc",
+    "control": "34eeeaa83c4c2596871ad04155bba9b1a68e566a6a33cb6dee3745ae02346304",
+    "candidate": "84546b562f9ee839c89eb172ec3f5093f57c382944421dc4d4ee5e35ffe27619"
+  }
+}

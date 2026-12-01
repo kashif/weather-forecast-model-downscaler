@@ -1,0 +1,120 @@
+{
+  "initialization": "random weights; rainfall normalization fitted on 2019",
+  "forcing": "ERA5 proxy",
+  "radar_used": false,
+  "dates": [
+    "2025-01-15",
+    "2025-04-15",
+    "2025-07-15",
+    "2025-10-15"
+  ],
+  "hours": 96,
+  "members": 32,
+  "stations": 1743,
+  "train_hours": 8760,
+  "validation_hours": 288,
+  "optimizer_steps": 1459,
+  "selected_epoch": 1,
+  "checkpoint_sha256": "90806f1042e1a036e443550286b0662a4960ad0e4e2a4bb8696dd7bf46da86ce",
+  "metrics": {
+    "PARDIG": {
+      "scratch": {
+        "rmse_mm": 0.3812263607978821,
+        "mae_mm": 0.08854454010725021,
+        "ensemble_crps_mm": 0.05787069086933607,
+        "member_csi_5mm": 0.012857972228302766,
+        "member_csi_10mm": 0.00031436655139893113
+      },
+      "annual": {
+        "rmse_mm": 0.3764941096305847,
+        "mae_mm": 0.08780200779438019,
+        "ensemble_crps_mm": 0.05657342857615183,
+        "member_csi_5mm": 0.011115972829937076,
+        "member_csi_10mm": 0.0
+      },
+      "scratch_48_days": {
+        "rmse_mm": 0.3734078109264374,
+        "mae_mm": 0.08936572074890137,
+        "ensemble_crps_mm": 0.06286078250162894,
+        "member_csi_5mm": 0.0036643869145023007,
+        "member_csi_10mm": 0.0
+      },
+      "era5_interval_mean": {
+        "rmse_mm": 0.39135122299194336,
+        "mae_mm": 0.10493563115596771,
+        "ensemble_crps_mm": 0.10493563115596771,
+        "member_csi_5mm": 0.0,
+        "member_csi_10mm": 0.0
+      }
+    },
+    "Gauges": {
+      "scratch": {
+        "rmse_mm": 0.5670865774154663,
+        "mae_mm": 0.12956076860427856,
+        "ensemble_crps_mm": 0.0928479979822528,
+        "member_csi_5mm": 0.008362817626246381,
+        "member_csi_10mm": 0.0
+      },
+      "annual": {
+        "rmse_mm": 0.5747091174125671,
+        "mae_mm": 0.13198594748973846,
+        "ensemble_crps_mm": 0.09387956371468692,
+        "member_csi_5mm": 0.008451137062077443,
+        "member_csi_10mm": 0.0
+      },
+      "scratch_48_days": {
+        "rmse_mm": 0.5655242800712585,
+        "mae_mm": 0.13049161434173584,
+        "ensemble_crps_mm": 0.10007454326352822,
+        "member_csi_5mm": 0.0027324027324027323,
+        "member_csi_10mm": 0.0
+      },
+      "era5_interval_mean": {
+        "rmse_mm": 0.5660212635993958,
+        "mae_mm": 0.14409330487251282,
+        "ensemble_crps_mm": 0.14409330487251282,
+        "member_csi_5mm": 0.0,
+        "member_csi_10mm": 0.0
+      }
+    }
+  },
+  "epochs": 1,
+  "training_year": 2019,
+  "validation_dates": [
+    "2020-01-15",
+    "2020-02-15",
+    "2020-03-15",
+    "2020-04-15",
+    "2020-05-15",
+    "2020-06-15",
+    "2020-07-15",
+    "2020-08-15",
+    "2020-09-15",
+    "2020-10-15",
+    "2020-11-15",
+    "2020-12-15"
+  ],
+  "forecast_seed_groups": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "evaluation_scope": "Previously inspected 2025 cases using ERA5 forcing and common gauge and PARDIG masks",
+  "training": {
+    "epochs": 1,
+    "learning_rate": 5e-05,
+    "batch_windows": 1,
+    "sequence_windows": 2,
+    "mean_loss_weight": 0.1,
+    "temporal_weight": 0.15,
+    "seed": 0,
+    "paired_noise": true,
+    "init_checkpoint": null
+  },
+  "movie_case": {
+    "date": "2025-04-15",
+    "selection": "largest domain-mean daily PARDIG accumulation among four evaluated days",
+    "domain_mean_daily_mm": 5.704779148101807
+  }
+}

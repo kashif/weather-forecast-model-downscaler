@@ -1,0 +1,103 @@
+{
+  "initialization": "2026-11-15T06:00Z",
+  "horizon_hours": 24,
+  "global_model": "AIFS Single",
+  "conditional_members": 32,
+  "checkpoint_sha256": "210c04841d58b0f5c530501f52e46a76889cbf0134dc5f42f571b5374cc2acbc",
+  "gauges": 1751,
+  "gauge_quality": {
+    "input_rows": 77097,
+    "conflicting_rows": 0,
+    "moving_stations": 0,
+    "retained_stations": 1751,
+    "minimum_completeness": 0.8
+  },
+  "reference": "M\u00e9t\u00e9o-France hourly gauges, preceding-hour UTC assumption",
+  "scope": "One forecast cycle. Six-hour comparisons use 0.25 degrees. Hourly comparison uses native cells for each model and equal division of raw six-hour totals.",
+  "thresholds_mm": {
+    "6h": 20,
+    "1h": 10
+  },
+  "scores": {
+    "6h": {
+      "aifs": {
+        "n": 7002,
+        "rmse_mm": 2.143148899078369,
+        "mae_mm": 1.2831307649612427,
+        "bias_mm": 0.0607014037668705,
+        "event": {
+          "hits": 0,
+          "false_alarms": 0,
+          "misses": 9,
+          "correct_negatives": 6993,
+          "csi": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "false_positive_rate": 0.0,
+          "false_alarm_ratio": null,
+          "alert_fraction": 0.0,
+          "observed_events": 9
+        }
+      },
+      "downscaled": {
+        "n": 7002,
+        "rmse_mm": 2.560028553009033,
+        "mae_mm": 1.396643042564392,
+        "bias_mm": -0.49978330731391907,
+        "event": {
+          "hits": 0,
+          "false_alarms": 0,
+          "misses": 9,
+          "correct_negatives": 6993,
+          "csi": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "false_positive_rate": 0.0,
+          "false_alarm_ratio": null,
+          "alert_fraction": 0.0,
+          "observed_events": 9
+        }
+      }
+    },
+    "1h": {
+      "aifs_uniform": {
+        "n": 42021,
+        "rmse_mm": 0.8211343288421631,
+        "mae_mm": 0.38997548818588257,
+        "bias_mm": 0.010127028450369835,
+        "event": {
+          "hits": 0,
+          "false_alarms": 0,
+          "misses": 23,
+          "correct_negatives": 41998,
+          "csi": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "false_positive_rate": 0.0,
+          "false_alarm_ratio": null,
+          "alert_fraction": 0.0,
+          "observed_events": 23
+        }
+      },
+      "downscaled": {
+        "n": 42021,
+        "rmse_mm": 0.8320926427841187,
+        "mae_mm": 0.3423316180706024,
+        "bias_mm": -0.08330754190683365,
+        "event": {
+          "hits": 0,
+          "false_alarms": 0,
+          "misses": 23,
+          "correct_negatives": 41998,
+          "csi": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "false_positive_rate": 0.0,
+          "false_alarm_ratio": null,
+          "alert_fraction": 0.0,
+          "observed_events": 23
+        }
+      }
+    }
+  }
+}

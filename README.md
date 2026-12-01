@@ -1,5 +1,8 @@
 # weather-forecast-model-downscaler
 
+The experimental hourly **France precipitation downscaler** is described below under
+[Hourly precipitation](#hourly-precipitation). Temperature workflows remain as documented here.
+
 Train a downscaler that turns a 0.25° ensemble temperature forecast into 5.5 km maps over France, and
 apply it to AIFS Ensemble 1.0 forecasts read from Earthmover.
 
@@ -83,3 +86,117 @@ reads IFS ENS (or `ifs`, `aifs-single`) from the same open data.
 - `scripts/`: the pipeline steps above.
 - `tests/`: `uv run pytest`, on synthetic data, no network needed.
 - `findings.md`: behaviour of the data and libraries worth knowing.
+
+## Hourly precipitation over France
+
+The supported rainfall recipe is the joint terrain-conditioned downscaler in
+`config_precipitation_year.yaml`. It generates hourly precipitation ensembles
+on a 0.1° grid using six-hour atmospheric and rainfall forcing. The model
+predicts overlapping twelve-hour sequences and uses static terrain and
+temporally coherent noise.
+
+The reference checkpoint was trained on all 8,760 hours of 2019 using ERA5
+forcing and hourly PARDIG targets. It used the 15th of each month in 2020 for
+validation. Its four seasonal 2022 case studies measure agreement with PARDIG.
+The reference run initialized from an earlier terrain checkpoint. Supply those
+weights with `--init-checkpoint` to reproduce that initialization. The default
+recipe trains from scratch, so its selected weights can differ.
+
+With a CERRA `static.zarr` already available, build the covariates on the
+rainfall grid from a small sample pack. Substitute the path to your CERRA
+static store in the second command.
+
+```sh
+uv run python scripts/precipitation.py fetch \
+  --start 2019-01-01T01:00 --end 2019-01-01T06:00 \
+  --out data/precipitation/grid_sample.zarr
+uv run python scripts/precipitation.py terrain \
+  --grid data/precipitation/grid_sample.zarr --cerra data/cerra_hourly/static.zarr \
+  --out data/precipitation/terrain.zarr
+uv run python scripts/precipitation_year.py
+```
+
+The runner caches hourly targets and forcing, saves resumable training state,
+and evaluates the selected checkpoint on held-out PARDIG dates. The annual
+trainer loads the prepared pack into memory. Training features alone occupy
+about 17 GB.
+
+To apply the checkpoint to a single operational AIFS forecast and make a
+movie, run:
+
+```sh
+uv run python scripts/precipitation_live.py \
+  --init 2026-11-15T06:00 --hours 96 --members 32 \
+  --out outputs/precipitation_live/20261115T0600
+```
+
+The samples share one global forecast and show the downscaler's conditional
+uncertainty. The release evidence should report ERA5/PARDIG agreement, gauge
+detection, and operational forcing separately. For a comparison aligned with
+Precipitating Evals, score the raw and downscaled forecasts on identical
+initializations, six-hour windows, grid cells and reference masks. Assess
+hourly detection separately using the same gauges and valid hours for both
+methods.
+
+On the 96 held-out PARDIG hours, the reference checkpoint's ensemble CRPS
+was 0.0173 mm versus 0.0335 mm for the coarse ERA5 interval mean. Hourly RMSE
+was 0.172 versus 0.174 mm. These compare ERA5-driven estimates with the
+training reference on four dates and provide limited evidence for heavy-rain
+detection.
+
+One archived AIFS Single run initialized at 06 UTC on 15 November 2026 provides
+an initial operational comparison. Over its first 24 forecast hours, both
+forecasts were scored on the same Météo-France gauge reports. Summing the fine
+members to six-hour totals and conservatively averaging them to the native
+AIFS grid gives an RMSE of 2.56 mm, versus 2.14 mm for raw AIFS. At hourly
+resolution, the downscaler reduces MAE from 0.390 to 0.342 mm versus an even
+split of raw AIFS totals, while RMSE rises from 0.821 to 0.832 mm. The
+ensemble mean and raw hourly baseline both miss all 23 gauge hours above
+10 mm. This is one cycle from AIFS Single. The blog compares AIFS ENS across
+many initializations. [Pilot scores](examples/france_precipitation/operational_gauge_pilot.json)
+
+### Verify against gauges and radar
+
+The observation evaluator ported from PR #8 compares the downscaler, PARDIG,
+and two coarse forcing baselines with Météo-France hourly gauges and EURADCLIM
+v3 gauge-adjusted radar. Radar and PARDIG scores use the same observed grid
+cells and hours. Gauges use station locations and quality flags 0 and 1.
+The report includes intensity distributions, CRPS, threshold scores and
+neighbourhood skill where a gridded reference supports it.
+
+```sh
+uv run python scripts/precipitation_test_pack.py choose
+uv run python scripts/precipitation_test_pack.py build
+uv run python scripts/precipitation_obs_eval.py \
+  --pairs data/precipitation/obs_test/test.zarr
+```
+
+The wet-day selector uses gauge observations to find cases with measurable
+rain. Interpret those scores as a wet-weather stress test. The default 2022–23
+dates overlap EURADCLIM v3 and are outside the annual model's training and
+validation periods. Set `KNMI_API_KEY` for sustained radar downloads, or pass
+`--no-radar` for a gauge and PARDIG run. Each evaluation saves a JSON report, a
+Markdown summary, and diagnostics in `outputs/precipitation_obs_eval`.
+
+A 144-step warm-start pilot tested the finer ensemble noise and removal of
+ensemble-mean MSE proposed in PR #8. On four previously inspected 2025 cases
+with ERA5 forcing, gauge CRPS was 0.0998 mm for the candidate, compared with
+0.0945 mm for the matched fine-tuning control and 0.0939 mm for the annual
+checkpoint. All three had zero gauge CSI at 10 mm/hour. This short run supports
+keeping the annual recipe as the default. The
+[pilot record](examples/france_precipitation/observation_finetune_pilot.json)
+includes scores, training settings, and checkpoint fingerprints.
+
+One complete epoch from random weights covered all 8,760 hours of 2019
+in 1,459 overlapping training windows. On the same four 2025 cases, gauge
+CRPS was 0.0928 mm, compared with 0.0939 mm for the existing annual
+checkpoint. PARDIG CRPS was 0.0579 versus 0.0566 mm, and both models had zero
+gauge CSI at 10 mm/hour. These dates use ERA5 forcing and had been inspected
+in earlier experiments. See the [full-year scratch record](examples/france_precipitation/full_year_scratch.json)
+for both checkpoints' scores and the settings used.
+
+For a side-by-side rainfall movie, give `scripts/movie_precipitation.py`
+the paired reference pack and both prediction packs for the same consecutive
+hours. Use `--comparison-label` and `--prediction-label` to identify the two
+checkpoints. The scratch comparison uses 15 April 2025, the day with the
+largest domain-mean PARDIG accumulation among the four evaluated dates.
