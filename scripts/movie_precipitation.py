@@ -19,7 +19,8 @@ import xarray as xr
 from downscale.precipitation import check_pack
 
 
-def make_movie(pairs, predictions, out, fps=2, gif=None, coastlines=True, comparison=None):
+def make_movie(pairs, predictions, out, fps=2, gif=None, coastlines=True, comparison=None,
+               comparison_label=None, prediction_label="Downscaled"):
     check_pack(pairs)
     for name in ("time", "lat", "lon"):
         if not np.array_equal(pairs[name], predictions[name]):
@@ -39,7 +40,8 @@ def make_movie(pairs, predictions, out, fps=2, gif=None, coastlines=True, compar
             if not np.array_equal(pairs[name], comparison[name]):
                 raise ValueError(f"comparison {name} differs")
         coarse = comparison.precipitation.mean("sample").values
-        first_title, first_label = "Previous model mean\nIndependent six-hour windows", "Previous model"
+        first_label = comparison_label or "Previous model"
+        first_title = f"{first_label} mean\nAverage of {comparison.sizes['sample']} samples"
     members = predictions.precipitation.values
     mean = members.mean(1)
     truth = pairs.target.values
@@ -61,8 +63,8 @@ def make_movie(pairs, predictions, out, fps=2, gif=None, coastlines=True, compar
     noise_title = "Evolving noise across windows" if predictions.attrs.get("noise_mode") == "continuous_anchors" else "Shared noise within each 6h"
     if predictions.attrs.get("architecture") == "joint":
         noise_title = "Joint twelve-hour decoding"
-    titles = [first_title, f"Downscaled member\n{noise_title}",
-              f"Downscaled ensemble mean\nAverage of {members.shape[1]} samples", "PARDIG reference\nSatellite-derived target"]
+    titles = [first_title, f"{prediction_label} member\n{noise_title}",
+              f"{prediction_label} ensemble mean\nAverage of {members.shape[1]} samples", "PARDIG reference\nSatellite-derived target"]
     for j, (values, title) in enumerate(zip(fields, titles)):
         ax = fig.add_subplot(grid[0, j], projection=projection)
         ax.set_extent([float(pairs.lon.min()), float(pairs.lon.max()), float(pairs.lat.min()), float(pairs.lat.max())])
@@ -79,7 +81,7 @@ def make_movie(pairs, predictions, out, fps=2, gif=None, coastlines=True, compar
     ax = fig.add_subplot(grid[1, :])
     regional = members.mean((-2, -1))
     ax.plot(times, coarse.mean((-2, -1)), color="#82909f", label=first_label, linewidth=1.5)
-    ax.plot(times, regional.mean(1), color="#176dba", label="Downscaled mean", linewidth=1.8)
+    ax.plot(times, regional.mean(1), color="#176dba", label=f"{prediction_label} mean", linewidth=1.8)
     ax.fill_between(times, np.quantile(regional, .05, axis=1), np.quantile(regional, .95, axis=1),
                     color="#176dba", alpha=.15, label="5–95% sample range")
     ax.plot(times, truth.mean((-2, -1)), color="#17394b", label="PARDIG", linewidth=1.7)
@@ -124,10 +126,13 @@ def main():
     parser.add_argument("--gif")
     parser.add_argument("--fps", type=float, default=2)
     parser.add_argument("--comparison", help="optional previous model predictions for the first panel")
+    parser.add_argument("--comparison-label", help="label for the comparison checkpoint")
+    parser.add_argument("--prediction-label", default="Downscaled", help="label for the primary checkpoint")
     args = parser.parse_args()
     make_movie(xr.open_zarr(args.pairs).load(), xr.open_zarr(args.predictions).load(),
                args.out, args.fps, args.gif,
-               comparison=xr.open_zarr(args.comparison).load() if args.comparison else None)
+               comparison=xr.open_zarr(args.comparison).load() if args.comparison else None,
+               comparison_label=args.comparison_label, prediction_label=args.prediction_label)
 
 
 if __name__ == "__main__":

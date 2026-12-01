@@ -186,3 +186,17 @@ checkpoint. All three had zero gauge CSI at 10 mm/hour. This short run supports
 keeping the annual recipe as the default. The
 [pilot record](examples/france_precipitation/observation_finetune_pilot.json)
 includes scores, training settings, and checkpoint fingerprints.
+
+One complete epoch from random weights covered all 8,760 hours of 2019
+in 1,459 overlapping training windows. On the same four 2025 cases, gauge
+CRPS was 0.0928 mm, compared with 0.0939 mm for the existing annual
+checkpoint. PARDIG CRPS was 0.0579 versus 0.0566 mm, and both models had zero
+gauge CSI at 10 mm/hour. These dates use ERA5 forcing and had been inspected
+in earlier experiments. See the [full-year scratch record](examples/france_precipitation/full_year_scratch.json)
+for both checkpoints' scores and the settings used.
+
+For a side-by-side rainfall movie, give `scripts/movie_precipitation.py`
+the paired reference pack and both prediction packs for the same consecutive
+hours. Use `--comparison-label` and `--prediction-label` to identify the two
+checkpoints. The scratch comparison uses 15 April 2025, the day with the
+largest domain-mean PARDIG accumulation among the four evaluated dates.
