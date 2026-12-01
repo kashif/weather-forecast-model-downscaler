@@ -102,10 +102,17 @@ The reference run initialized from an earlier terrain checkpoint. Supply those
 weights with `--init-checkpoint` to reproduce that initialization. The default
 recipe trains from scratch, so its selected weights can differ.
 
-Prepare the static terrain grid with `scripts/precipitation.py terrain` from a
-rainfall grid and CERRA static data, as described by its `--help`. Then run:
+With a CERRA `static.zarr` already available, build the covariates on the
+rainfall grid from a small sample pack. Substitute the path to your CERRA
+static store in the second command.
 
 ```sh
+uv run python scripts/precipitation.py fetch \
+  --start 2019-01-01T01:00 --end 2019-01-01T06:00 \
+  --out data/precipitation/grid_sample.zarr
+uv run python scripts/precipitation.py terrain \
+  --grid data/precipitation/grid_sample.zarr --cerra data/cerra_hourly/static.zarr \
+  --out data/precipitation/terrain.zarr
 uv run python scripts/precipitation_year.py
 ```
 
@@ -130,6 +137,12 @@ Precipitating Evals, score the raw and downscaled forecasts on identical
 initializations, six-hour windows, grid cells and reference masks. Assess
 hourly detection separately using the same gauges and valid hours for both
 methods.
+
+On the 96 held-out PARDIG hours, the reference checkpoint's ensemble CRPS
+was 0.0173 mm versus 0.0335 mm for the coarse ERA5 interval mean. Hourly RMSE
+was 0.172 versus 0.174 mm. These compare ERA5-driven estimates with the
+training reference on four dates and provide limited evidence for heavy-rain
+detection.
 
 One archived AIFS Single run initialized at 06 UTC on 15 November 2026 provides
 an initial operational comparison. Over its first 24 forecast hours, both
