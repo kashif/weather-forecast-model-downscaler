@@ -111,10 +111,12 @@ def test_gauge_file_keeps_good_quality_and_right_labelled_hours(tmp_path):
             "13001009;AIX;43.53;5.42;173;2022101501;1.2;1;10;1\n"
             "13001009;AIX;43.53;5.42;173;2022101502;7.0;2;10;1\n"  # doubtful
             "13001009;AIX;43.53;5.42;173;2022101503;;1;10;1\n"     # missing
+            "13001009;AIX;43.53;5.42;173;2022101504;4.0;9;10;1\n"
+            "13001009;AIX;43.53;5.42;173;2022101505;5.0;;10;1\n"
             "13001009;AIX;43.53;5.42;173;2022101601;3.0;1;10;1\n")  # not requested
     source = tmp_path / "H_13_previous-2020-2024.csv.gz"
     source.write_bytes(gzip.compress(text.encode()))
-    times = pd.date_range("2022-10-15T01:00", periods=3, freq="h")
+    times = pd.date_range("2022-10-15T01:00", periods=5, freq="h")
     frame = read_gauge_file(source, times)
     assert frame.rain_mm.tolist() == pytest.approx([1.2]) and frame.time[0] == pd.Timestamp("2022-10-15T01:00")
     assert frame.station_id[0] == "13001009"

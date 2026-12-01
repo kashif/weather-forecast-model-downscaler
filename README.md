@@ -154,3 +154,26 @@ split of raw AIFS totals, while RMSE rises from 0.821 to 0.832 mm. The
 ensemble mean and raw hourly baseline both miss all 23 gauge hours above
 10 mm. This is one cycle from AIFS Single. The blog compares AIFS ENS across
 many initializations. [Pilot scores](examples/france_precipitation/operational_gauge_pilot.json)
+
+### Verify against gauges and radar
+
+The observation evaluator ported from PR #8 compares the downscaler, PARDIG,
+and two coarse forcing baselines with Météo-France hourly gauges and EURADCLIM
+v3 gauge-adjusted radar. Radar and PARDIG scores use the same observed grid
+cells and hours. Gauges use station locations and quality flags 0 and 1.
+The report includes intensity distributions, CRPS, threshold scores and
+neighbourhood skill where a gridded reference supports it.
+
+```sh
+uv run python scripts/precipitation_test_pack.py choose
+uv run python scripts/precipitation_test_pack.py build
+uv run python scripts/precipitation_obs_eval.py \
+  --pairs data/precipitation/obs_test/test.zarr
+```
+
+The wet-day selector uses gauge observations to find cases with measurable
+rain. Interpret those scores as a wet-weather stress test. The default 2022–23
+dates overlap EURADCLIM v3 and are outside the annual model's training and
+validation periods. Set `KNMI_API_KEY` for sustained radar downloads, or pass
+`--no-radar` for a gauge and PARDIG run. Each evaluation saves a JSON report, a
+Markdown summary, and diagnostics in `outputs/precipitation_obs_eval`.

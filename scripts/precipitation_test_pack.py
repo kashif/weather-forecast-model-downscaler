@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import sys
 from pathlib import Path
 
@@ -43,18 +42,38 @@ def choose(args):
 def build(args):
     from downscale.precip_data import ERA5_NAMES, crop, open_store
     from downscale.sources import ERA5_ARCO
+    from downscale.rain_resume import atomic_json
     from scripts.precipitation import write_pack
     from scripts.precipitation_year import day_pack, hour_ends, targets
     from scripts.precipitation_obs_eval import resolve_model
     checkpoint = torch.load(resolve_model(args.model), map_location="cpu", weights_only=True)
     grid = xr.Dataset(coords={"lat": checkpoint["lat"].numpy(), "lon": checkpoint["lon"].numpy()})
     cfg = yaml.safe_load(Path(args.config).read_text())
-    days = [pd.Timestamp(d) for d in json.loads(Path(args.days).read_text())["days"]]
-    if any(d.year in (2019, 2020) for d in days):
-        raise ValueError("test days overlap the 2019 training or 2020 validation years")
+    days = sorted(pd.Timestamp(d) for d in json.loads(Path(args.days).read_text())["days"])
+    if not days or len(set(days)) != len(days) or any(d != d.normalize() or d.tz for d in days):
+        raise ValueError("Choose distinct UTC calendar dates")
     times = pd.DatetimeIndex(np.concatenate([hour_ends(d, d + pd.Timedelta(days=1)).values for d in days]))
+    for split in ("training", "validation"):
+        attrs = checkpoint["data_attrs"]
+        start, end = (pd.Timestamp(attrs[f"{split}_{bound}"]) for bound in ("start", "end"))
+        if ((times >= start) & (times <= end)).any():
+            raise ValueError(f"test dates overlap checkpoint {split}")
     cache = Path(args.cache)
     cache.mkdir(parents=True, exist_ok=True)
+    manifest_path = cache / "observation_test_manifest.json"
+    manifest = {"days": [str(d.date()) for d in days], "lat": grid.lat.values.tolist(),
+                "lon": grid.lon.values.tolist(), "config": cfg}
+    if manifest_path.exists():
+        if json.loads(manifest_path.read_text()) != manifest:
+            raise ValueError("Test cache has different inputs. Use another --cache path.")
+    else:
+        if any(cache.iterdir()):
+            raise ValueError("Test cache is not empty. Use another --cache path.")
+        atomic_json(manifest_path, manifest)
+    out = cache / "test.zarr"
+    if out.exists():
+        print(f"reusing {out}")
+        return
     truth = targets(times, grid, cache, workers=args.workers)
     box = cfg["region"]
     source = crop(open_store(ERA5_ARCO)[list(ERA5_NAMES.values())], (box[0] - 1, box[1] + 1, box[2] - 1, box[3] + 1))
@@ -67,9 +86,6 @@ def build(args):
             write_pack(ds, path)
         paths.append(path)
         print(f"built {day:%Y-%m-%d}", flush=True)
-    out = cache / "test.zarr"
-    if out.exists():
-        shutil.rmtree(out)
     ds = xr.open_mfdataset([str(p) for p in paths], engine="zarr", combine="nested", concat_dim="time")
     write_pack(ds.chunk({"time": 24, "variable": -1, "lat": -1, "lon": -1}), out)
     print(f"wrote {out}")
@@ -88,7 +104,7 @@ def main():
     c.add_argument("--out", default="data/precipitation/obs_test/days.json")
     b = sub.add_parser("build")
     b.add_argument("--days", default="data/precipitation/obs_test/days.json")
-    b.add_argument("--model", default="hf://EmmaScharfmann/france-precipitation-downscaler/model.pt",
+    b.add_argument("--model", default="runs/precipitation_year/model.pt",
                    help="checkpoint whose grid the pack uses (path or hf://)")
     b.add_argument("--config", default="config_precipitation_year.yaml")
     b.add_argument("--cache", default="data/precipitation/obs_test")

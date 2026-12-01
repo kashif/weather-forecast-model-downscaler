@@ -13,6 +13,7 @@ convention against the radar instead of assuming it.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -33,7 +34,7 @@ EURADCLIM = ("RAD_OPERA_HOURLY_RAINFALL_ACCUMULATION_EURADCLIM", "3.0")
 KNMI_ANONYMOUS_KEY = ("eyJvcmciOiI1ZTU1NGUxOTI3NGE5NjAwMDEyYTNlYjEiLCJpZCI6IjUzYTg1ZDBhMmQ5YzRkYzJiYWNlNzQ4"
                       "NTQ2Zjk4ODExIiwiaCI6Im11cm11cjEyOCJ9")
 # Quality codes of RR1: 0 protected, 1 validated, 9 filtered, 2 doubtful.
-GOOD_QUALITY = {0, 1, 9}
+GOOD_QUALITY = {0, 1}
 
 
 def _download(url, path, headers=None, attempts=6):
@@ -86,7 +87,7 @@ def read_gauge_file(source, times):
     for chunk in pd.read_csv(source, sep=";", usecols=columns, chunksize=500_000,
                              dtype={"NUM_POSTE": str, "NOM_USUEL": str}):
         chunk = chunk[chunk.AAAAMMJJHH.isin(wanted) & chunk.RR1.notna()]
-        chunk = chunk[chunk.QRR1.fillna(9).astype(int).isin(GOOD_QUALITY)]
+        chunk = chunk[chunk.QRR1.isin(GOOD_QUALITY)]
         parts.append(chunk)
     frame = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=columns)
     return pd.DataFrame({
@@ -106,7 +107,8 @@ def load_gauges(times, cache, bbox=None, departments=None):
     catalogue = catalogue[catalogue.department.map(mainland)]
     if departments is not None:
         catalogue = catalogue[catalogue.department.isin(departments)]
-    key = f"{times.min():%Y%m%d%H}_{times.max():%Y%m%d%H}_{len(times)}"
+    hours_hash = hashlib.sha256(times.to_numpy(dtype="datetime64[ns]").tobytes()).hexdigest()[:16]
+    key = f"validated_{hours_hash}"
     frames = []
     for department, rows in catalogue.groupby("department"):
         out = Path(cache) / "gauges" / f"{department}_{key}.csv.gz"
@@ -117,11 +119,14 @@ def load_gauges(times, cache, bbox=None, departments=None):
                 for url in match.url:
                     raw = _download(url, Path(cache) / "gauges" / "raw" / Path(url).name)
                     parts.append(read_gauge_file(raw, times))
-                    raw.unlink()  # department files are tens of MB; keep only the filtered rows
+            if not parts:
+                continue
             frame = pd.concat(parts, ignore_index=True).drop_duplicates(["station_id", "time"])
             out.parent.mkdir(parents=True, exist_ok=True)
             frame.to_csv(out, index=False)
         frames.append(pd.read_csv(out, dtype={"station_id": str}, parse_dates=["time"]))
+    if not frames:
+        raise ValueError("No Météo-France hourly archives cover the requested dates")
     gauges = pd.concat(frames, ignore_index=True)
     if bbox is not None:
         south, north, west, east = bbox
@@ -143,18 +148,17 @@ def wet_days(start, end, cache, threshold=1.0, departments=None):
     lo, hi = int(f"{start:%Y%m%d}00"), int(f"{end:%Y%m%d}23")
     totals = []
     for department, rows in catalogue.groupby("department"):
-        out = Path(cache) / "wet_days" / f"{department}_{lo}_{hi}_{threshold:g}.csv"
+        out = Path(cache) / "wet_days" / f"validated_{department}_{lo}_{hi}_{threshold:g}.csv"
         if not out.exists():
             parts = []
             for url in rows[(rows["first"] <= end.year) & (rows["last"] >= start.year)].url:
                 raw = _download(url, Path(cache) / "gauges" / "raw" / Path(url).name)
                 for chunk in pd.read_csv(raw, sep=";", usecols=["AAAAMMJJHH", "RR1", "QRR1"], chunksize=500_000):
                     chunk = chunk[chunk.AAAAMMJJHH.between(lo, hi) & chunk.RR1.notna()
-                                  & chunk.QRR1.fillna(9).astype(int).isin(GOOD_QUALITY)]
+                                  & chunk.QRR1.isin(GOOD_QUALITY)]
                     # Right-labelled hours: 00 UTC closes the previous day.
                     stamp = pd.to_datetime(chunk.AAAAMMJJHH.astype(str), format="%Y%m%d%H") - pd.Timedelta(hours=1)
                     parts.append(pd.DataFrame({"day": stamp.dt.floor("D"), "wet": chunk.RR1 >= threshold, "rain": chunk.RR1}))
-                raw.unlink()
             frame = pd.concat(parts) if parts else pd.DataFrame(columns=["day", "wet", "rain"])
             daily = frame.groupby("day").agg(hours=("wet", "size"), wet=("wet", "sum"), rain=("rain", "sum"))
             out.parent.mkdir(parents=True, exist_ok=True)

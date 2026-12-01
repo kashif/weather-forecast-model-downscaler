@@ -61,7 +61,7 @@ def forecasts(pairs, model=None, predictions=None, members=8, seed=2):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pairs", required=True, help="test pack (zarr) with ERA5 predictors and PARDIG target")
-    parser.add_argument("--model", default="hf://EmmaScharfmann/france-precipitation-downscaler/model.pt",
+    parser.add_argument("--model", default="runs/precipitation_year/model.pt",
                         help="model.pt path or hf://user/repo/model.pt")
     parser.add_argument("--predictions", help="existing predictions.zarr, instead of running the model")
     parser.add_argument("--members", type=int, default=8)
@@ -82,17 +82,24 @@ def main():
 
     # References on the rainfall grid, restricted to the same cells.
     m = args.margin
+    if m < 0 or 2 * m >= min(len(lat), len(lon)):
+        parser.error("--margin must leave a nonempty grid interior")
     ring = np.zeros((len(lat), len(lon)), dtype=bool)
     ring[m:-m or None, m:-m or None] = True
     radar = None if args.no_radar else load_euradclim(times, lat, lon, args.cache)
     observed = np.broadcast_to(ring, (len(times), *ring.shape)).copy() if radar is None else np.isfinite(radar) & ring
+    if not observed.any():
+        raise ValueError("No reference observations within the scoring grid")
     if radar is not None:
         radar[~observed] = np.nan
     pardig = np.where(observed, pairs.target.values, np.nan).astype("float32")
     gauges = load_gauges(times, args.cache, bbox=(lat[m], lat[-m - 1], lon[m], lon[-m - 1]))
     gauge_values, stations = gauge_matrix(gauges, times, lat, lon)
+    if not np.isfinite(gauge_values).any():
+        raise ValueError("No validated gauge observations satisfy the coverage requirements")
 
-    report = {"pairs": str(args.pairs), "model": str(args.model or args.predictions), "members": args.members,
+    report = {"pairs": str(args.pairs), "model": str(args.predictions or args.model),
+              "members": models["Downscaler (members)"].shape[1],
               "hours": len(times), "days": sorted({str(t.date()) for t in times - pd.Timedelta(hours=1)}),
               "cell_km": cell_km, "gridded_cells": int(observed.any(0).sum()), "stations": len(stations),
               "gauge_lag_correlation": None if radar is None else gauge_lag_check(gauge_values, stations, radar),
@@ -129,6 +136,7 @@ def tables(report):
     rows = [("Bias (mm)", "amount", "bias_mm"), ("MAE (mm)", "amount", "mae_mm"), ("RMSE (mm)", "amount", "rmse_mm"),
             ("CRPS (mm)", "probability", "ensemble_crps_mm"),
             ("CSI ≥1 mm", "occurrence", "csi_1mm"), ("CSI ≥5 mm", "occurrence", "csi_5mm"),
+            ("CSI ≥10 mm", "occurrence", "csi_10mm"),
             ("Frequency bias ≥1 mm", "occurrence", "frequency_bias_1mm"),
             ("Useful scale ≥1 mm (km)", "structure", "useful_scale_km_1mm"),
             ("Useful scale ≥5 mm (km)", "structure", "useful_scale_km_5mm"),
@@ -197,7 +205,7 @@ def figures(report, models, radar, pairs, out):
               "Downscaler (one member)": models["Downscaler (members)"][wettest, 0],
               "Downscaler (ensemble mean)": models["Downscaler (ensemble mean)"][wettest, 0],
               "PARDIG": models["PARDIG"][wettest, 0], grid_ref: radar[wettest]}
-    fig, axes = plt.subplots(1, 5, figsize=(17, 3.6), constrained_layout=True)
+    fig, axes = plt.subplots(1, len(panels), figsize=(3.4 * len(panels), 3.6), constrained_layout=True)
     extent = [pairs.lon.values[0], pairs.lon.values[-1], pairs.lat.values[0], pairs.lat.values[-1]]
     vmax = max(1.0, float(np.nanquantile(radar[wettest], 0.995)))
     for ax, (name, field) in zip(axes, panels.items()):
